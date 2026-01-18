@@ -4,17 +4,37 @@ const express = require('express');
 const User = require('./database/User');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
+const { email } = require('discord.js');
 const saltRounds = 10;
 
 const app = express();
 app.use(express.json({ limit: "100mb" }));
 app.use(express.urlencoded({ limit: "100mb", extended: true }));
 
-app.get('/', (req, res) => {
+app.get('/fetch/user', async (req, res) => {
     try {
+        const token = req.headers.authorization?.replace(/^Bearer\s+/i, "");
+
+        if (!token) return res.status(400).json({
+            status: false,
+            message: 'please provide jwt token'
+        });
+        
+        const user = await User.findOne({ jwt: token });
+
+        if (!user) return res.status(400).json({
+            status: false,
+            message: 'requested user not found'
+        });
+
         res.status(200).json({
             status: true,
-            message: 'holy shit success'
+            message: 'users fetch success',
+            user: {
+                _id: user._id,
+                name: user.name,
+                email: user.email,
+            }
         });
     } catch (err) {
         console.error(err);
@@ -141,6 +161,9 @@ app.post('/login', async (req, res) => {
         let token = await jwt.sign({
             user_id: user._id
         }, 'iuxgenuehf');
+
+        user.jwt = token;
+        await user.save();
 
         return res.status(200).json({
             status: true,

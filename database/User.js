@@ -14,6 +14,10 @@ const UserSchema = new mongoose.Schema({
         type: String,
         required: true
     },
+    jwt: {
+        type: String,
+        default: ''
+    },
     accountStatus: {
         type: String,
         enum: [
